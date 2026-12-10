@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #141210; --panel: #1e1a16; --edge: #4a3f30;
+    --text: #e8dcc3; --muted: #9a8d74; --accent: #e0a83c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+  #app { width: 1280px; margin: 0 auto; padding: 10px 14px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--edge); padding-bottom: 6px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: 1px; color: var(--accent); }
+  header .sub { font-size: 12px; color: var(--muted); }
+  #mid { display: flex; gap: 12px; margin-top: 10px; }
+  #mapwrap { flex: 0 0 auto; }
+  #map {
+    margin: 0; font-size: 15px; line-height: 1.25; letter-spacing: 0;
+    background: #0e0c0a; border: 1px solid var(--edge); padding: 6px 8px;
+    white-space: pre; width: 636px; height: 592px; overflow: hidden;
+  }
+  #map span { display: inline; }
+  .rock { color: #7d7468; } .trail { color: #b39b6d; } .scree { color: #8f8578; }
+  .pine { color: #5d8a4a; } .chasm { color: #4a7fa5; } .dark { color: #3a3340; }
+  .shrine { color: #e0a83c; font-weight: bold; } .gear { color: #4fc3f7; font-weight: bold; }
+  .monster { color: #e5534b; font-weight: bold; } .beast { color: #ff7a3c; font-weight: bold; }
+  .player { color: #ffd23f; font-weight: bold; } .rubble { color: #a05a3c; }
+  aside { flex: 1 1 auto; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); padding: 10px 12px; margin-bottom: 10px; }
+  .panel h2 { font-size: 13px; margin: 0 0 6px 0; color: var(--accent); letter-spacing: 1px; }
+  .panel p { font-size: 14px; line-height: 1.45; margin: 4px 0; }
+  .panel p.clue { color: #cfe3a8; }
+  .panel p.return { color: #ff9a5c; }
+  #hud-minimap { font-size: 15px; line-height: 1.3; color: var(--text); }
+  #log { font-size: 13px; line-height: 1.45; color: var(--muted); white-space: pre-wrap; min-height: 96px; }
+  #encounter { border: 2px solid #e5534b; background: #2a1713; padding: 10px 12px; margin-bottom: 10px; }
+  .enc-title { font-size: 15px; color: #ff8a7a; font-weight: bold; margin-bottom: 4px; }
+  .enc-sub { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .enc-choice { font-size: 13px; line-height: 1.4; padding: 3px 4px; cursor: pointer; border: 1px solid transparent; }
+  .enc-choice:hover { border-color: var(--edge); background: #3a241c; }
+  .enc-choice b { color: #ffd23f; }
+  .enc-keys { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #endscreen { border: 2px solid var(--accent); background: #241d12; padding: 12px; margin-bottom: 10px; }
+  .end-title { font-size: 18px; color: var(--accent); font-weight: bold; margin-bottom: 6px; }
+  .end-text { font-size: 14px; line-height: 1.5; margin-bottom: 6px; }
+  .end-stats { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .end-credits { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .end-keys { font-size: 12px; color: var(--muted); }
+  footer { border-top: 2px solid var(--edge); padding-top: 6px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .hidden { display: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS</h1>
+    <span class="sub">an ASCII roguelike &middot; nine regions &middot; one @ &middot; keyboard turns</span>
+  </header>
+  <div id="mid">
+    <div id="mapwrap"><pre id="map" aria-label="The mountain pass, drawn in ASCII"></pre></div>
+    <aside>
+      <div class="panel" id="hud">
+        <h2>THE PASS</h2>
+        <p id="hud-seed">Seed: —</p>
+        <p id="hud-region">Region: —</p>
+        <p id="hud-quest">Quest: —</p>
+        <p id="hud-clue" class="clue">Clue: —</p>
+        <p id="hud-gear">Gear: —</p>
+        <p id="hud-hp">HP: —</p>
+        <p id="hud-turns">Turns: —</p>
+        <p id="hud-return" class="return">—</p>
+        <pre id="hud-minimap"> </pre>
+      </div>
+      <div id="encounter" class="hidden"></div>
+      <div id="endscreen" class="hidden"></div>
+      <div class="panel">
+        <h2>THE TRAIL LOG</h2>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </div>
+  <footer>
+    <span>Arrows / WASD move &middot; . wait &middot; R rest &middot; 1–4 answer an encounter</span>
+    <span>When the Mountain Calls — an original ASCII roguelike by Ziggy (cocolats). All art is original ASCII; no itch.io art used.</span>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
